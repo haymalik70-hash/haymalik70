@@ -1,0 +1,968 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidClinic(data) {
+      return data.keys().hasAll([
+        'id',
+        'code',
+        'name',
+        'category',
+        'categoryLabel',
+        'shortDescription',
+        'services',
+        'durationMinutes',
+        'floor',
+        'workingHours',
+        'phone',
+        'availableSlots',
+        'dailyLimit',
+        'isClosed',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'id',
+        'code',
+        'name',
+        'category',
+        'categoryLabel',
+        'shortDescription',
+        'services',
+        'durationMinutes',
+        'floor',
+        'workingHours',
+        'workingDays',
+        'phone',
+        'availableSlots',
+        'dailyLimit',
+        'isClosed',
+        'updatedAt'
+      ])
+      && isValidId(data.id)
+      && data.code is string && data.code.size() >= 1 && data.code.size() <= 8
+      && data.name is string && data.name.size() >= 2 && data.name.size() <= 120
+      && isValidId(data.category)
+      && data.categoryLabel is string && data.categoryLabel.size() >= 1 && data.categoryLabel.size() <= 60
+      && data.shortDescription is string && data.shortDescription.size() <= 500
+      && data.services is list && data.services.size() <= 25
+      && (data.services.size() == 0 || (data.services[0] is string && data.services[0].size() <= 160))
+      && data.durationMinutes is number && data.durationMinutes >= 0 && data.durationMinutes <= 240
+      && data.floor is string && data.floor.size() <= 120
+      && data.workingHours is string && data.workingHours.size() <= 80
+      && (!('workingDays' in data) || (
+        data.workingDays is list && data.workingDays.size() <= 7 &&
+        (data.workingDays.size() == 0 || (data.workingDays[0] is number && data.workingDays[0] >= 0 && data.workingDays[0] <= 6))
+      ))
+      && data.phone is string && data.phone.size() <= 24
+      && data.availableSlots is list && data.availableSlots.size() <= 40
+      && (data.availableSlots.size() == 0 || (data.availableSlots[0] is string && data.availableSlots[0].size() <= 40))
+      && data.dailyLimit is number && data.dailyLimit >= 1 && data.dailyLimit <= 200
+      && data.isClosed is bool
+      && data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidAppSettings(data) {
+      return data.keys().hasAll([
+        'centerName',
+        'hotline',
+        'showGenderField',
+        'showNotesField',
+        'visitTypes',
+        'customFields',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'centerName',
+        'hotline',
+        'logoUrl',
+        'showGenderField',
+        'showNotesField',
+        'showNationalIdField',
+        'requireNationalIdField',
+        'showAddressField',
+        'requireAddressField',
+        'visitTypes',
+        'customFields',
+        'bookingNotices',
+        'bookingPageLocked',
+        'bookingPageLockMessage',
+        'sections',
+        'updateAlertEnabled',
+        'updateAlertMessage',
+        'updateAlertAutoOnData',
+        'updatedAt'
+      ])
+      && data.centerName is string && data.centerName.size() >= 2 && data.centerName.size() <= 140
+      && data.hotline is string && data.hotline.size() >= 3 && data.hotline.size() <= 30
+      && (!('logoUrl' in data) || (data.logoUrl is string && data.logoUrl.size() <= 120000))
+      && data.showGenderField is bool
+      && data.showNotesField is bool
+      && (!('showNationalIdField' in data) || data.showNationalIdField is bool)
+      && (!('requireNationalIdField' in data) || data.requireNationalIdField is bool)
+      && (!('showAddressField' in data) || data.showAddressField is bool)
+      && (!('requireAddressField' in data) || data.requireAddressField is bool)
+      && data.visitTypes is list && data.visitTypes.size() >= 1 && data.visitTypes.size() <= 15
+      && (data.visitTypes[0] is map)
+      && data.customFields is list && data.customFields.size() <= 25
+      && (data.customFields.size() == 0 || data.customFields[0] is map)
+      && (!('bookingNotices' in data) || (
+        data.bookingNotices is list &&
+        data.bookingNotices.size() <= 15 &&
+        (data.bookingNotices.size() == 0 || data.bookingNotices[0] is map)
+      ))
+      && (!('bookingPageLocked' in data) || data.bookingPageLocked is bool)
+      && (!('bookingPageLockMessage' in data) || (data.bookingPageLockMessage is string && data.bookingPageLockMessage.size() <= 400))
+      && (!('sections' in data) || (
+        data.sections is list &&
+        data.sections.size() >= 1 &&
+        data.sections.size() <= 30 &&
+        (data.sections[0] is map)
+      ))
+      && (!('updateAlertEnabled' in data) || data.updateAlertEnabled is bool)
+      && (!('updateAlertMessage' in data) || (data.updateAlertMessage is string && data.updateAlertMessage.size() <= 400))
+      && (!('updateAlertAutoOnData' in data) || data.updateAlertAutoOnData is bool)
+      && data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidAdminAuth(data) {
+      return data.keys().hasAll(['salt', 'passwordHash', 'updatedAt'])
+      && data.keys().hasOnly(['salt', 'passwordHash', 'updatedAt'])
+      && data.salt is string && data.salt.size() >= 16 && data.salt.size() <= 64
+      && data.passwordHash is string && data.passwordHash.size() >= 64 && data.passwordHash.size() <= 256
+      && data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidClinicSeeds(data) {
+      return data.keys().hasAll(['seededIds', 'updatedAt'])
+      && data.keys().hasOnly(['seededIds', 'updatedAt'])
+      && data.seededIds is list && data.seededIds.size() <= 50
+      && (data.seededIds.size() == 0 || (data.seededIds[0] is string && data.seededIds[0].size() <= 64))
+      && data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidBooking(data) {
+      return data.keys().hasAll([
+        'id',
+        'referenceCode',
+        'queueNumber',
+        'clinicId',
+        'clinicName',
+        'visitType',
+        'date',
+        'timeSlot',
+        'patientName',
+        'patientPhone',
+        'patientAge',
+        'status',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'id',
+        'referenceCode',
+        'queueNumber',
+        'clinicId',
+        'clinicName',
+        'visitType',
+        'date',
+        'timeSlot',
+        'patientName',
+        'patientPhone',
+        'patientAge',
+        'patientGender',
+        'nationalId',
+        'address',
+        'medicalHistory',
+        'notes',
+        'customValues',
+        'status',
+        'receptionStage',
+        'cancelReason',
+        'paidAmount',
+        'discountAmount',
+        'paymentNotes',
+        'createdAt',
+        'updatedAt',
+        'completedAt',
+        'createdById',
+        'createdByName',
+        'createdByRole',
+        'updatedById',
+        'updatedByName',
+        'completedById',
+        'completedByName'
+      ])
+      && isValidId(data.id)
+      && data.referenceCode is string && data.referenceCode.size() >= 3 && data.referenceCode.size() <= 40
+      && data.queueNumber is number && data.queueNumber >= 1 && data.queueNumber <= 500
+      && isValidId(data.clinicId)
+      && data.clinicName is string && data.clinicName.size() >= 2 && data.clinicName.size() <= 120
+      && data.visitType is string && data.visitType.size() >= 1 && data.visitType.size() <= 120
+      && data.date is string && data.date.size() == 10 && data.date.matches('^\\d{4}-\\d{2}-\\d{2}$')
+      && data.timeSlot is string && data.timeSlot.size() >= 1 && data.timeSlot.size() <= 60
+      && data.patientName is string && data.patientName.size() >= 3 && data.patientName.size() <= 120
+      && data.patientPhone is string && data.patientPhone.size() >= 8 && data.patientPhone.size() <= 20
+      && data.patientAge is number && data.patientAge >= 1 && data.patientAge <= 120
+      && (!('patientGender' in data) || data.patientGender in ['ذكر', 'أنثى'])
+      && (!('nationalId' in data) || (data.nationalId is string && data.nationalId.size() == 14 && data.nationalId.matches('^\\d{14}$')))
+      && (!('address' in data) || (data.address is string && data.address.size() >= 3 && data.address.size() <= 200))
+      && (!('medicalHistory' in data) || (data.medicalHistory is string && data.medicalHistory.size() <= 500))
+      && (!('notes' in data) || (data.notes is string && data.notes.size() <= 300))
+      && (!('customValues' in data) || (data.customValues is map && data.customValues.size() <= 25))
+      && data.status in ['confirmed', 'completed', 'cancelled']
+      && (!('receptionStage' in data) || data.receptionStage in ['arrived', 'checked_in', 'waiting', 'in_room', 'completed'])
+      && (!('cancelReason' in data) || (data.cancelReason is string && data.cancelReason.size() <= 200))
+      && (!('paidAmount' in data) || (data.paidAmount is number && data.paidAmount >= 0 && data.paidAmount <= 1000000))
+      && (!('discountAmount' in data) || (data.discountAmount is number && data.discountAmount >= 0 && data.discountAmount <= 1000000))
+      && (!('paymentNotes' in data) || (data.paymentNotes is string && data.paymentNotes.size() <= 300))
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp && data.updatedAt == request.time
+      && (!('completedAt' in data) || data.completedAt is timestamp || data.completedAt == null)
+      && (!('createdById' in data) || (data.createdById is string && data.createdById.size() >= 1 && data.createdById.size() <= 128))
+      && (!('createdByName' in data) || (data.createdByName is string && data.createdByName.size() >= 1 && data.createdByName.size() <= 120))
+      && (!('createdByRole' in data) || data.createdByRole in ['admin', 'editor', 'patient'])
+      && (!('updatedById' in data) || (data.updatedById is string && data.updatedById.size() >= 1 && data.updatedById.size() <= 128))
+      && (!('updatedByName' in data) || (data.updatedByName is string && data.updatedByName.size() >= 1 && data.updatedByName.size() <= 120))
+      && (!('completedById' in data) || (data.completedById is string && data.completedById.size() >= 1 && data.completedById.size() <= 128))
+      && (!('completedByName' in data) || (data.completedByName is string && data.completedByName.size() >= 1 && data.completedByName.size() <= 120));
+    }
+
+    function isValidDailyStat(data) {
+      return data.keys().hasAll(['clinicId', 'date', 'count', 'updatedAt'])
+      && data.keys().hasOnly(['clinicId', 'date', 'count', 'updatedAt'])
+      && isValidId(data.clinicId)
+      && data.date is string && data.date.size() == 10 && data.date.matches('^\\d{4}-\\d{2}-\\d{2}$')
+      && data.count is number && data.count >= 0 && data.count <= 500
+      && data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidInquiry(data) {
+      return data.keys().hasAll([
+        'id',
+        'referenceCode',
+        'type',
+        'senderName',
+        'senderPhone',
+        'subject',
+        'message',
+        'status',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'id',
+        'referenceCode',
+        'type',
+        'senderName',
+        'senderPhone',
+        'clinicId',
+        'clinicName',
+        'subject',
+        'message',
+        'status',
+        'adminReply',
+        'repliedAt',
+        'createdAt',
+        'updatedAt',
+        'createdById',
+        'createdByName',
+        'repliedById',
+        'repliedByName'
+      ])
+      && isValidId(data.id)
+      && data.referenceCode is string && data.referenceCode.size() >= 2 && data.referenceCode.size() <= 40
+      && data.type in ['complaint', 'inquiry']
+      && data.senderName is string && data.senderName.size() >= 3 && data.senderName.size() <= 120
+      && data.senderPhone is string && data.senderPhone.size() >= 8 && data.senderPhone.size() <= 20
+      && (!('clinicId' in data) || isValidId(data.clinicId))
+      && (!('clinicName' in data) || (data.clinicName is string && data.clinicName.size() >= 2 && data.clinicName.size() <= 120))
+      && data.subject is string && data.subject.size() >= 3 && data.subject.size() <= 160
+      && data.message is string && data.message.size() >= 5 && data.message.size() <= 1500
+      && data.status in ['open', 'replied', 'closed']
+      && (!('adminReply' in data) || (data.adminReply is string && data.adminReply.size() <= 1500))
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp && data.updatedAt == request.time
+      && (!('repliedAt' in data) || data.repliedAt is timestamp || data.repliedAt == null)
+      && (!('createdById' in data) || (data.createdById is string && data.createdById.size() >= 1 && data.createdById.size() <= 128))
+      && (!('createdByName' in data) || (data.createdByName is string && data.createdByName.size() >= 1 && data.createdByName.size() <= 120))
+      && (!('repliedById' in data) || (data.repliedById is string && data.repliedById.size() >= 1 && data.repliedById.size() <= 128))
+      && (!('repliedByName' in data) || (data.repliedByName is string && data.repliedByName.size() >= 1 && data.repliedByName.size() <= 120));
+    }
+
+    function isValidEditor(data) {
+      return data.keys().hasAll([
+        'id',
+        'name',
+        'isActive',
+        'salt',
+        'passwordHash',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'id',
+        'name',
+        'title',
+        'isActive',
+        'salt',
+        'passwordHash',
+        'lastLoginAt',
+        'loginCount',
+        'createdAt',
+        'updatedAt'
+      ])
+      && isValidId(data.id)
+      && data.name is string && data.name.size() >= 2 && data.name.size() <= 100
+      && (!('title' in data) || (data.title is string && data.title.size() <= 80))
+      && data.isActive is bool
+      && data.salt is string && data.salt.size() >= 16 && data.salt.size() <= 64
+      && data.passwordHash is string && data.passwordHash.size() >= 64 && data.passwordHash.size() <= 256
+      && (!('lastLoginAt' in data) || data.lastLoginAt is timestamp)
+      && (!('loginCount' in data) || (data.loginCount is number && data.loginCount >= 0 && data.loginCount <= 1000000))
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidEditorLogin(data) {
+      return data.keys().hasAll([
+        'id',
+        'editorId',
+        'editorName',
+        'loginAt'
+      ])
+      && data.keys().hasOnly([
+        'id',
+        'editorId',
+        'editorName',
+        'editorTitle',
+        'loginAt'
+      ])
+      && isValidId(data.id)
+      && isValidId(data.editorId)
+      && data.editorName is string && data.editorName.size() >= 2 && data.editorName.size() <= 100
+      && (!('editorTitle' in data) || (data.editorTitle is string && data.editorTitle.size() <= 80))
+      && data.loginAt is timestamp && data.loginAt == request.time;
+    }
+
+    function isValidRoom(data) {
+      return data.keys().hasAll([
+        'id',
+        'roomNumber',
+        'price',
+        'isLocked',
+        'isBooked',
+        'notes',
+        'sortOrder',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'id',
+        'roomNumber',
+        'price',
+        'isLocked',
+        'isBooked',
+        'notes',
+        'patientName',
+        'patientAge',
+        'diagnosis',
+        'address',
+        'patientPhone',
+        'nationalId',
+        'treatingDoctor',
+        'profession',
+        'doctorPhone',
+        'paidAmount',
+        'discountAmount',
+        'paymentStatus',
+        'paymentMethod',
+        'paymentNotes',
+        'paidAt',
+        'sortOrder',
+        'updatedAt'
+      ])
+      && isValidId(data.id)
+      && data.roomNumber is string && data.roomNumber.size() >= 1 && data.roomNumber.size() <= 30
+      && data.price is number && data.price >= 0 && data.price <= 1000000
+      && data.isLocked is bool
+      && data.isBooked is bool
+      && data.notes is string && data.notes.size() <= 300
+      && (!('patientName' in data) || (data.patientName is string && data.patientName.size() >= 3 && data.patientName.size() <= 120))
+      && (!('patientAge' in data) || (data.patientAge is number && data.patientAge >= 1 && data.patientAge <= 120))
+      && (!('diagnosis' in data) || (data.diagnosis is string && data.diagnosis.size() >= 2 && data.diagnosis.size() <= 300))
+      && (!('address' in data) || (data.address is string && data.address.size() >= 3 && data.address.size() <= 200))
+      && (!('patientPhone' in data) || (data.patientPhone is string && data.patientPhone.size() >= 8 && data.patientPhone.size() <= 20))
+      && (!('nationalId' in data) || (data.nationalId is string && data.nationalId.size() == 14 && data.nationalId.matches('^\\d{14}$')))
+      && (!('treatingDoctor' in data) || (data.treatingDoctor is string && data.treatingDoctor.size() <= 120))
+      && (!('profession' in data) || (data.profession is string && data.profession.size() <= 120))
+      && (!('doctorPhone' in data) || (data.doctorPhone is string && data.doctorPhone.size() <= 40))
+      && (!('paidAmount' in data) || (data.paidAmount is number && data.paidAmount >= 0 && data.paidAmount <= 10000000))
+      && (!('discountAmount' in data) || (data.discountAmount is number && data.discountAmount >= 0 && data.discountAmount <= 1000000))
+      && (!('paymentStatus' in data) || data.paymentStatus in ['unpaid', 'partial', 'paid'])
+      && (!('paymentMethod' in data) || data.paymentMethod in ['cash', 'transfer', 'card'])
+      && (!('paymentNotes' in data) || (data.paymentNotes is string && data.paymentNotes.size() <= 400))
+      && (!('paidAt' in data) || (data.paidAt is timestamp))
+      && data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 100000
+      && data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidInventoryItem(data) {
+      return data.keys().hasAll([
+        'id',
+        'name',
+        'category',
+        'unit',
+        'quantity',
+        'minStock',
+        'unitCost',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'id',
+        'name',
+        'category',
+        'unit',
+        'quantity',
+        'minStock',
+        'unitCost',
+        'supplier',
+        'expiryDate',
+        'notes',
+        'lastMovementNote',
+        'updatedByName',
+        'createdAt',
+        'updatedAt'
+      ])
+      && isValidId(data.id)
+      && data.name is string && data.name.size() >= 2 && data.name.size() <= 140
+      && data.category in ['consumables', 'medications', 'sterilization', 'equipment', 'lab']
+      && data.unit is string && data.unit.size() >= 1 && data.unit.size() <= 40
+      && data.quantity is number && data.quantity >= 0 && data.quantity <= 1000000
+      && data.minStock is number && data.minStock >= 0 && data.minStock <= 1000000
+      && data.unitCost is number && data.unitCost >= 0 && data.unitCost <= 1000000
+      && (!('supplier' in data) || (data.supplier is string && data.supplier.size() <= 140))
+      && (!('expiryDate' in data) || (data.expiryDate is string && data.expiryDate.size() == 10 && data.expiryDate.matches('^\\d{4}-\\d{2}-\\d{2}$')))
+      && (!('notes' in data) || (data.notes is string && data.notes.size() <= 300))
+      && (!('lastMovementNote' in data) || (data.lastMovementNote is string && data.lastMovementNote.size() <= 200))
+      && (!('updatedByName' in data) || (data.updatedByName is string && data.updatedByName.size() <= 120))
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidTreasuryEntry(data) {
+      return data.keys().hasAll([
+        'id',
+        'type',
+        'category',
+        'title',
+        'amount',
+        'paymentMethod',
+        'date',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'id',
+        'type',
+        'category',
+        'title',
+        'amount',
+        'paymentMethod',
+        'date',
+        'recipient',
+        'notes',
+        'createdById',
+        'createdByName',
+        'createdAt',
+        'updatedAt'
+      ])
+      && isValidId(data.id)
+      && data.type in ['expense', 'income']
+      && data.category is string && data.category.size() >= 2 && data.category.size() <= 80
+      && data.title is string && data.title.size() >= 2 && data.title.size() <= 160
+      && data.amount is number && data.amount > 0 && data.amount <= 10000000
+      && data.paymentMethod in ['cash', 'transfer', 'card']
+      && data.date is string && data.date.size() == 10 && data.date.matches('^\\d{4}-\\d{2}-\\d{2}$')
+      && (!('recipient' in data) || (data.recipient is string && data.recipient.size() <= 140))
+      && (!('notes' in data) || (data.notes is string && data.notes.size() <= 400))
+      && (!('createdById' in data) || (data.createdById is string && data.createdById.size() >= 1 && data.createdById.size() <= 128))
+      && (!('createdByName' in data) || (data.createdByName is string && data.createdByName.size() >= 1 && data.createdByName.size() <= 120))
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidRolePermissions(data) {
+      return data.keys().hasAll(['roles', 'updatedAt'])
+      && data.keys().hasOnly(['roles', 'updatedByName', 'updatedAt'])
+      && data.roles is map
+      && data.roles.keys().hasAll(['secretary', 'doctor', 'accounting', 'editor'])
+      && data.roles.keys().hasOnly(['secretary', 'doctor', 'lab', 'accounting', 'inventory', 'editor'])
+      && data.roles.secretary is map && data.roles.secretary.size() <= 20
+      && data.roles.doctor is map && data.roles.doctor.size() <= 20
+      && (!('lab' in data.roles) || (data.roles.lab is map && data.roles.lab.size() <= 20))
+      && data.roles.accounting is map && data.roles.accounting.size() <= 20
+      && (!('inventory' in data.roles) || (data.roles.inventory is map && data.roles.inventory.size() <= 20))
+      && data.roles.editor is map && data.roles.editor.size() <= 20
+      && (!('updatedByName' in data) || (data.updatedByName is string && data.updatedByName.size() <= 120))
+      && data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidSystemRequirement(data) {
+      return data.keys().hasAll([
+        'id',
+        'title',
+        'category',
+        'priority',
+        'status',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'id',
+        'title',
+        'details',
+        'category',
+        'priority',
+        'status',
+        'requestedByName',
+        'targetVersion',
+        'notes',
+        'createdAt',
+        'updatedAt'
+      ])
+      && isValidId(data.id)
+      && data.title is string && data.title.size() >= 3 && data.title.size() <= 160
+      && (!('details' in data) || (data.details is string && data.details.size() <= 1500))
+      && data.category in ['clinical', 'security', 'operations', 'ui', 'performance']
+      && data.priority in ['low', 'medium', 'high', 'critical']
+      && data.status in ['proposed', 'in_progress', 'released']
+      && (!('requestedByName' in data) || (data.requestedByName is string && data.requestedByName.size() <= 120))
+      && (!('targetVersion' in data) || (data.targetVersion is string && data.targetVersion.size() <= 40))
+      && (!('notes' in data) || (data.notes is string && data.notes.size() <= 800))
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidWorkspaceRecord(data) {
+      return data.keys().hasAll([
+        'id',
+        'kind',
+        'title',
+        'isActive',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'id',
+        'kind',
+        'title',
+        'secondaryTitle',
+        'phone',
+        'address',
+        'clinicId',
+        'relatedId',
+        'status',
+        'amount',
+        'paidAmount',
+        'discountAmount',
+        'date',
+        'schedule',
+        'notes',
+        'isActive',
+        'createdByName',
+        'createdAt',
+        'updatedAt'
+      ])
+      && isValidId(data.id)
+      && data.kind in ['doctor', 'employee', 'medication', 'lab_order', 'due_entry', 'branch', 'partner_lab']
+      && data.title is string && data.title.size() >= 2 && data.title.size() <= 160
+      && (!('secondaryTitle' in data) || (data.secondaryTitle is string && data.secondaryTitle.size() <= 160))
+      && (!('phone' in data) || (data.phone is string && data.phone.size() <= 40))
+      && (!('address' in data) || (data.address is string && data.address.size() <= 240))
+      && (!('clinicId' in data) || (data.clinicId is string && data.clinicId.size() <= 128))
+      && (!('relatedId' in data) || (data.relatedId is string && data.relatedId.size() <= 128))
+      && (!('status' in data) || (data.status is string && data.status.size() <= 40))
+      && (!('amount' in data) || (data.amount is number && data.amount >= 0 && data.amount <= 10000000))
+      && (!('paidAmount' in data) || (data.paidAmount is number && data.paidAmount >= 0 && data.paidAmount <= 10000000))
+      && (!('discountAmount' in data) || (data.discountAmount is number && data.discountAmount >= 0 && data.discountAmount <= 10000000))
+      && (!('date' in data) || (data.date is string && data.date.size() <= 20))
+      && (!('schedule' in data) || (data.schedule is string && data.schedule.size() <= 200))
+      && (!('notes' in data) || (data.notes is string && data.notes.size() <= 800))
+      && data.isActive is bool
+      && (!('createdByName' in data) || (data.createdByName is string && data.createdByName.size() <= 120))
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    match /test/connection {
+      allow get: if true;
+      allow list, write: if false;
+    }
+
+    match /dailyStats/{statId} {
+      allow get: if isValidId(statId);
+      allow list: if request.query.limit != null && request.query.limit <= 100;
+      allow create: if isValidId(statId)
+        && isValidDailyStat(incoming())
+        && statId == incoming().clinicId + '__' + incoming().date
+        && exists(/databases/$(database)/documents/clinics/$(incoming().clinicId));
+      allow update: if isValidId(statId)
+        && isValidDailyStat(incoming())
+        && incoming().clinicId == existing().clinicId
+        && incoming().date == existing().date;
+      allow delete: if isValidId(statId) && resource.data.clinicId is string;
+    }
+
+    match /clinics/{clinicId} {
+      allow get: if isValidId(clinicId);
+      allow list: if request.query.limit != null && request.query.limit <= 100;
+      allow create: if isValidId(clinicId) && isValidClinic(incoming()) && incoming().id == clinicId;
+      allow update: if isValidId(clinicId) && isValidClinic(incoming()) && incoming().id == existing().id && (
+        incoming().diff(existing()).affectedKeys().hasOnly(['isClosed', 'updatedAt']) ||
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'code',
+          'name',
+          'category',
+          'categoryLabel',
+          'shortDescription',
+          'services',
+          'durationMinutes',
+          'floor',
+          'workingHours',
+          'workingDays',
+          'phone',
+          'availableSlots',
+          'dailyLimit',
+          'isClosed',
+          'updatedAt'
+        ])
+      );
+      allow delete: if isValidId(clinicId) && resource.data.id is string;
+    }
+
+    match /rooms/{roomId} {
+      allow get: if isValidId(roomId) && resource.data.id is string;
+      allow list: if request.query.limit != null && request.query.limit <= 200;
+      allow create: if isValidId(roomId) && isValidRoom(incoming()) && incoming().id == roomId;
+      allow update: if isValidId(roomId) && isValidRoom(incoming()) && incoming().id == existing().id && (
+        incoming().diff(existing()).affectedKeys().hasOnly(['isLocked', 'updatedAt']) ||
+        incoming().diff(existing()).affectedKeys().hasOnly(['isBooked', 'updatedAt']) ||
+        incoming().diff(existing()).affectedKeys().hasOnly(['isLocked', 'isBooked', 'updatedAt']) ||
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'paidAmount',
+          'discountAmount',
+          'paymentStatus',
+          'paymentMethod',
+          'paymentNotes',
+          'paidAt',
+          'updatedAt'
+        ]) ||
+        (
+          incoming().price == existing().price &&
+          incoming().roomNumber == existing().roomNumber &&
+          incoming().isLocked == existing().isLocked &&
+          (!('patientName' in incoming()) || existing().isLocked == false) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'isBooked',
+            'patientName',
+            'patientAge',
+            'diagnosis',
+            'address',
+            'patientPhone',
+            'nationalId',
+            'treatingDoctor',
+            'profession',
+            'doctorPhone',
+            'paidAmount',
+            'discountAmount',
+            'paymentStatus',
+            'paymentMethod',
+            'paymentNotes',
+            'paidAt',
+            'updatedAt'
+          ])
+        ) ||
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'roomNumber',
+          'price',
+          'isLocked',
+          'isBooked',
+          'notes',
+          'patientName',
+          'patientAge',
+          'diagnosis',
+          'address',
+          'patientPhone',
+          'nationalId',
+          'treatingDoctor',
+          'profession',
+          'doctorPhone',
+          'paidAmount',
+          'discountAmount',
+          'paymentStatus',
+          'paymentMethod',
+          'paymentNotes',
+          'paidAt',
+          'sortOrder',
+          'updatedAt'
+        ])
+      );
+      allow delete: if isValidId(roomId) && resource.data.id is string;
+    }
+
+    match /appConfig/{docId} {
+      allow get: if isValidId(docId) && (
+        docId == 'settings' ||
+        docId == 'rolePermissions' ||
+        docId == 'adminAuth' ||
+        docId == 'settingsAuth' ||
+        docId == 'clinicSeeds' ||
+        docId == 'secretaryAuth' ||
+        docId == 'doctorAuth' ||
+        docId == 'labAuth' ||
+        docId == 'accountingAuth' ||
+        docId == 'inventoryAuth'
+      );
+      allow list: if false;
+      allow create: if isValidId(docId) && (
+        (docId == 'settings' && isValidAppSettings(incoming())) ||
+        (docId == 'rolePermissions' && isValidRolePermissions(incoming())) ||
+        (docId == 'clinicSeeds' && isValidClinicSeeds(incoming())) ||
+        ((docId == 'adminAuth' || docId == 'settingsAuth' || docId == 'secretaryAuth' || docId == 'doctorAuth' || docId == 'labAuth' || docId == 'accountingAuth' || docId == 'inventoryAuth') && isValidAdminAuth(incoming()))
+      );
+      allow update: if isValidId(docId) && (
+        (docId == 'settings' && isValidAppSettings(incoming())) ||
+        (docId == 'rolePermissions' && isValidRolePermissions(incoming())) ||
+        (docId == 'clinicSeeds' && isValidClinicSeeds(incoming())) ||
+        ((docId == 'adminAuth' || docId == 'settingsAuth' || docId == 'secretaryAuth' || docId == 'doctorAuth' || docId == 'labAuth' || docId == 'accountingAuth' || docId == 'inventoryAuth') && isValidAdminAuth(incoming()) && incoming().diff(existing()).affectedKeys().hasOnly(['salt', 'passwordHash', 'updatedAt']))
+      );
+      allow delete: if isValidId(docId) && (
+        docId == 'secretaryAuth' ||
+        docId == 'doctorAuth' ||
+        docId == 'labAuth' ||
+        docId == 'accountingAuth' ||
+        docId == 'inventoryAuth'
+      );
+    }
+
+    match /editors/{editorId} {
+      allow get: if isValidId(editorId) && resource.data.id is string;
+      allow list: if request.query.limit != null && request.query.limit <= 100;
+      allow create: if isValidId(editorId)
+        && isValidEditor(incoming())
+        && incoming().id == editorId
+        && incoming().createdAt == request.time
+        && !('lastLoginAt' in incoming());
+      allow update: if isValidId(editorId)
+        && isValidEditor(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && (
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['lastLoginAt', 'loginCount', 'updatedAt']) &&
+            incoming().lastLoginAt == request.time
+          ) ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name',
+            'title',
+            'isActive',
+            'salt',
+            'passwordHash',
+            'updatedAt'
+          ])
+        );
+      allow delete: if isValidId(editorId) && resource.data.id is string;
+    }
+
+    match /editorLogins/{logId} {
+      allow get: if isValidId(logId) && resource.data.id is string;
+      allow list: if request.query.limit != null && request.query.limit <= 200;
+      allow create: if isValidId(logId)
+        && isValidEditorLogin(incoming())
+        && incoming().id == logId
+        && exists(/databases/$(database)/documents/editors/$(incoming().editorId));
+      allow update: if false;
+      allow delete: if isValidId(logId) && resource.data.id is string;
+    }
+
+    match /bookings/{bookingId} {
+      allow get: if isValidId(bookingId) && resource.data.id is string;
+      allow list: if request.query.limit != null && request.query.limit <= 500;
+      allow create: if isValidId(bookingId)
+        && isValidBooking(incoming())
+        && incoming().id == bookingId
+        && incoming().status == 'confirmed'
+        && incoming().createdAt == request.time
+        && !('paidAmount' in incoming())
+        && !('paymentNotes' in incoming())
+        && !('completedAt' in incoming())
+        && !('cancelReason' in incoming())
+        && exists(/databases/$(database)/documents/clinics/$(incoming().clinicId))
+        && get(/databases/$(database)/documents/clinics/$(incoming().clinicId)).data.isClosed == false;
+
+      allow update: if isValidId(bookingId)
+        && isValidBooking(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'status',
+          'receptionStage',
+          'cancelReason',
+          'date',
+          'timeSlot',
+          'paidAmount',
+          'discountAmount',
+          'paymentNotes',
+          'completedAt',
+          'updatedAt',
+          'updatedById',
+          'updatedByName',
+          'completedById',
+          'completedByName'
+        ]);
+
+      allow delete: if isValidId(bookingId) && resource.data.id is string;
+    }
+
+    match /inquiries/{inquiryId} {
+      allow get: if isValidId(inquiryId) && resource.data.id is string;
+      allow list: if request.query.limit != null && request.query.limit <= 500;
+      allow create: if isValidId(inquiryId)
+        && isValidInquiry(incoming())
+        && incoming().id == inquiryId
+        && incoming().referenceCode.matches('^\\d{2,20}$')
+        && incoming().status == 'open'
+        && incoming().createdAt == request.time
+        && !('adminReply' in incoming())
+        && !('repliedAt' in incoming())
+        && (!('clinicId' in incoming()) || exists(/databases/$(database)/documents/clinics/$(incoming().clinicId)));
+
+      allow update: if isValidId(inquiryId)
+        && isValidInquiry(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'status',
+          'adminReply',
+          'repliedAt',
+          'updatedAt',
+          'repliedById',
+          'repliedByName'
+        ]);
+
+      allow delete: if isValidId(inquiryId) && resource.data.id is string;
+    }
+
+    match /inventoryItems/{itemId} {
+      allow get: if isValidId(itemId) && resource.data.id is string;
+      allow list: if request.query.limit != null && request.query.limit <= 500;
+      allow create: if isValidId(itemId)
+        && isValidInventoryItem(incoming())
+        && incoming().id == itemId
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(itemId)
+        && isValidInventoryItem(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name',
+          'category',
+          'unit',
+          'quantity',
+          'minStock',
+          'unitCost',
+          'supplier',
+          'expiryDate',
+          'notes',
+          'lastMovementNote',
+          'updatedByName',
+          'updatedAt'
+        ]);
+      allow delete: if isValidId(itemId) && resource.data.id is string;
+    }
+
+    match /treasuryEntries/{entryId} {
+      allow get: if isValidId(entryId) && resource.data.id is string;
+      allow list: if request.query.limit != null && request.query.limit <= 500;
+      allow create: if isValidId(entryId)
+        && isValidTreasuryEntry(incoming())
+        && incoming().id == entryId
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(entryId) && resource.data.id is string;
+    }
+
+    match /systemRequirements/{reqId} {
+      allow get: if isValidId(reqId) && resource.data.id is string;
+      allow list: if request.query.limit != null && request.query.limit <= 200;
+      allow create: if isValidId(reqId)
+        && isValidSystemRequirement(incoming())
+        && incoming().id == reqId
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(reqId)
+        && isValidSystemRequirement(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title',
+          'details',
+          'category',
+          'priority',
+          'status',
+          'targetVersion',
+          'notes',
+          'updatedAt'
+        ]);
+      allow delete: if isValidId(reqId) && resource.data.id is string;
+    }
+
+    match /workspaceRecords/{recordId} {
+      allow get: if isValidId(recordId) && resource.data.id is string;
+      allow list: if request.query.limit != null && request.query.limit <= 500;
+      allow create: if isValidId(recordId)
+        && isValidWorkspaceRecord(incoming())
+        && incoming().id == recordId
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(recordId)
+        && isValidWorkspaceRecord(incoming())
+        && incoming().id == existing().id
+        && incoming().kind == existing().kind
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title',
+          'secondaryTitle',
+          'phone',
+          'address',
+          'clinicId',
+          'relatedId',
+          'status',
+          'amount',
+          'paidAmount',
+          'discountAmount',
+          'date',
+          'schedule',
+          'notes',
+          'isActive',
+          'updatedAt'
+        ]);
+      allow delete: if isValidId(recordId) && resource.data.id is string;
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "عيادات الشفاء التخصصية",
+  "description": "تطبيق حجز عيادات طبية أونلاين يشمل عيادة الباطنة، الجراحة، الجلدية، العظام، الأسنان، العلاج الطبيعي، النساء، وتنظيم الأسرة.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

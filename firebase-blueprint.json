@@ -1,0 +1,1038 @@
+{
+  "entities": {
+    "Clinic": {
+      "title": "Clinic",
+      "description": "Medical clinic configuration, schedule, and temporary lock status.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "code": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 8
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "categoryLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "shortDescription": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "services": {
+          "type": "array",
+          "description": "Bounded list of clinic services (max 25)"
+        },
+        "durationMinutes": {
+          "type": "number"
+        },
+        "floor": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "workingHours": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "workingDays": {
+          "type": "array",
+          "description": "Optional list of weekday integers 0-6 (max 7)"
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 24
+        },
+        "availableSlots": {
+          "type": "array",
+          "description": "Optional bounded list of time slots (max 40)"
+        },
+        "dailyLimit": {
+          "type": "number"
+        },
+        "isClosed": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "code",
+        "name",
+        "category",
+        "categoryLabel",
+        "shortDescription",
+        "services",
+        "durationMinutes",
+        "floor",
+        "workingHours",
+        "phone",
+        "availableSlots",
+        "dailyLimit",
+        "isClosed",
+        "updatedAt"
+      ]
+    },
+    "AppSettingsDoc": {
+      "title": "AppSettingsDoc",
+      "description": "Clinic center settings, visit types, and custom booking form fields.",
+      "type": "object",
+      "properties": {
+        "centerName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "hotline": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 30
+        },
+        "logoUrl": {
+          "type": "string",
+          "maxLength": 120000
+        },
+        "showGenderField": {
+          "type": "boolean"
+        },
+        "showNotesField": {
+          "type": "boolean"
+        },
+        "showNationalIdField": {
+          "type": "boolean"
+        },
+        "requireNationalIdField": {
+          "type": "boolean"
+        },
+        "showAddressField": {
+          "type": "boolean"
+        },
+        "requireAddressField": {
+          "type": "boolean"
+        },
+        "visitTypes": {
+          "type": "array",
+          "description": "Bounded list of visit types (max 15)"
+        },
+        "customFields": {
+          "type": "array",
+          "description": "Bounded list of custom fields (max 25)"
+        },
+        "bookingNotices": {
+          "type": "array",
+          "description": "Bounded list of booking page notice banners (max 15)"
+        },
+        "bookingPageLocked": {
+          "type": "boolean"
+        },
+        "bookingPageLockMessage": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "sections": {
+          "type": "array",
+          "description": "Bounded list of clinic sections/categories (max 30)"
+        },
+        "updateAlertEnabled": {
+          "type": "boolean"
+        },
+        "updateAlertMessage": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "updateAlertAutoOnData": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "centerName",
+        "hotline",
+        "showGenderField",
+        "showNotesField",
+        "visitTypes",
+        "customFields",
+        "updatedAt"
+      ]
+    },
+    "AdminAuthDoc": {
+      "title": "AdminAuthDoc",
+      "description": "Salted scrypt hash of the administrator passcode (never plaintext).",
+      "type": "object",
+      "properties": {
+        "salt": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 64
+        },
+        "passwordHash": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 256
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["salt", "passwordHash", "updatedAt"]
+    },
+    "ClinicSeedsDoc": {
+      "title": "ClinicSeedsDoc",
+      "description": "Tracks default clinic IDs that have already been seeded into Firestore.",
+      "type": "object",
+      "properties": {
+        "seededIds": {
+          "type": "array",
+          "description": "Bounded list of clinic IDs already seeded (max 50)"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["seededIds", "updatedAt"]
+    },
+    "Booking": {
+      "title": "Booking",
+      "description": "Patient appointment booking record and queue number.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "referenceCode": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 40
+        },
+        "queueNumber": {
+          "type": "number"
+        },
+        "clinicId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "clinicName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "visitType": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "date": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "timeSlot": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "patientName": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "patientPhone": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 20
+        },
+        "patientAge": {
+          "type": "number"
+        },
+        "patientGender": {
+          "type": "string",
+          "enum": ["ذكر", "أنثى"]
+        },
+        "nationalId": {
+          "type": "string",
+          "minLength": 14,
+          "maxLength": 14,
+          "pattern": "^\\d{14}$"
+        },
+        "address": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "medicalHistory": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "customValues": {
+          "type": "object"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["confirmed", "completed", "cancelled"]
+        },
+        "receptionStage": {
+          "type": "string",
+          "enum": ["arrived", "checked_in", "waiting", "in_room", "completed"]
+        },
+        "cancelReason": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "paidAmount": {
+          "type": "number"
+        },
+        "discountAmount": {
+          "type": "number"
+        },
+        "paymentNotes": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "completedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "createdById": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdByName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "createdByRole": {
+          "type": "string",
+          "enum": ["admin", "editor", "patient"]
+        },
+        "updatedById": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "updatedByName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "completedById": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "completedByName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        }
+      },
+      "required": [
+        "id",
+        "referenceCode",
+        "queueNumber",
+        "clinicId",
+        "clinicName",
+        "visitType",
+        "date",
+        "timeSlot",
+        "patientName",
+        "patientPhone",
+        "patientAge",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DailyStat": {
+      "title": "DailyStat",
+      "description": "Non-PII daily booking counter per clinic and date.",
+      "type": "object",
+      "properties": {
+        "clinicId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "date": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "count": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["clinicId", "date", "count", "updatedAt"]
+    },
+    "Inquiry": {
+      "title": "Inquiry",
+      "description": "Patient or visitor complaint or inquiry record with admin reply tracking.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "referenceCode": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "type": {
+          "type": "string",
+          "enum": ["complaint", "inquiry"]
+        },
+        "senderName": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "senderPhone": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 20
+        },
+        "clinicId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "clinicName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "subject": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "message": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 1500
+        },
+        "status": {
+          "type": "string",
+          "enum": ["open", "replied", "closed"]
+        },
+        "adminReply": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "repliedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "createdById": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdByName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "repliedById": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "repliedByName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        }
+      },
+      "required": [
+        "id",
+        "referenceCode",
+        "type",
+        "senderName",
+        "senderPhone",
+        "subject",
+        "message",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Editor": {
+      "title": "Editor",
+      "description": "Staff editor account with salted scrypt passcode hash and active status.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "isActive": {
+          "type": "boolean"
+        },
+        "salt": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 64
+        },
+        "passwordHash": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 256
+        },
+        "lastLoginAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "loginCount": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "isActive",
+        "salt",
+        "passwordHash",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "EditorLogin": {
+      "title": "EditorLogin",
+      "description": "Audit record of an editor login event with exact server date and time.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "editorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "editorName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "editorTitle": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "loginAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "editorId",
+        "editorName",
+        "loginAt"
+      ]
+    },
+    "Room": {
+      "title": "Room",
+      "description": "Center room numbered 100-140 (or custom) with price, lock state, and booking availability.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "roomNumber": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 30
+        },
+        "price": {
+          "type": "number"
+        },
+        "isLocked": {
+          "type": "boolean"
+        },
+        "isBooked": {
+          "type": "boolean"
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "patientName": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "patientAge": {
+          "type": "number"
+        },
+        "diagnosis": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 300
+        },
+        "address": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "patientPhone": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 20
+        },
+        "nationalId": {
+          "type": "string",
+          "minLength": 14,
+          "maxLength": 14,
+          "pattern": "^\\d{14}$"
+        },
+        "treatingDoctor": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "profession": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "doctorPhone": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "paidAmount": {
+          "type": "number"
+        },
+        "discountAmount": {
+          "type": "number"
+        },
+        "paymentStatus": {
+          "type": "string",
+          "enum": ["unpaid", "partial", "paid"]
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["cash", "transfer", "card"]
+        },
+        "paymentNotes": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "paidAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "sortOrder": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "roomNumber",
+        "price",
+        "isLocked",
+        "isBooked",
+        "notes",
+        "sortOrder",
+        "updatedAt"
+      ]
+    },
+    "InventoryItem": {
+      "title": "InventoryItem",
+      "description": "Medical clinic supply or inventory item with stock level, alert threshold, and expiry tracking.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "category": {
+          "type": "string",
+          "enum": ["consumables", "medications", "sterilization", "equipment", "lab"]
+        },
+        "unit": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "quantity": {
+          "type": "number"
+        },
+        "minStock": {
+          "type": "number"
+        },
+        "unitCost": {
+          "type": "number"
+        },
+        "supplier": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "expiryDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "lastMovementNote": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "updatedByName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "category",
+        "unit",
+        "quantity",
+        "minStock",
+        "unitCost",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TreasuryEntry": {
+      "title": "TreasuryEntry",
+      "description": "Clinic treasury cash-flow entry recording expenses and cash deposits.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "type": {
+          "type": "string",
+          "enum": ["expense", "income"]
+        },
+        "category": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "amount": {
+          "type": "number"
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["cash", "transfer", "card"]
+        },
+        "date": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "recipient": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "createdById": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdByName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "category",
+        "title",
+        "amount",
+        "paymentMethod",
+        "date",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RolePermissionsDoc": {
+      "title": "RolePermissionsDoc",
+      "description": "Granular role-based access control permissions for secretary, doctor, lab, accounting, inventory, and editor roles.",
+      "type": "object",
+      "properties": {
+        "roles": {
+          "type": "object",
+          "description": "Map of user roles to boolean permission flags."
+        },
+        "updatedByName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["roles", "updatedAt"]
+    },
+    "SystemRequirement": {
+      "title": "SystemRequirement",
+      "description": "Medical institution feature, workflow, and security enhancement tracking record.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "title": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "details": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "category": {
+          "type": "string",
+          "enum": ["clinical", "security", "operations", "ui", "performance"]
+        },
+        "priority": {
+          "type": "string",
+          "enum": ["low", "medium", "high", "critical"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["proposed", "in_progress", "released"]
+        },
+        "requestedByName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "targetVersion": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 800
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "title", "category", "priority", "status", "createdAt", "updatedAt"]
+    },
+    "WorkspaceRecord": {
+      "title": "WorkspaceRecord",
+      "description": "Structured directory and operations record for doctors, employees, prescription medications, lab orders, unpaid dues, branches, and partner labs.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "kind": {
+          "type": "string",
+          "enum": ["doctor", "employee", "medication", "lab_order", "due_entry", "branch", "partner_lab"]
+        },
+        "title": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "secondaryTitle": { "type": "string", "maxLength": 160 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "address": { "type": "string", "maxLength": 240 },
+        "clinicId": { "type": "string", "maxLength": 128 },
+        "relatedId": { "type": "string", "maxLength": 128 },
+        "status": { "type": "string", "maxLength": 40 },
+        "amount": { "type": "number" },
+        "paidAmount": { "type": "number" },
+        "discountAmount": { "type": "number" },
+        "date": { "type": "string", "maxLength": 20 },
+        "schedule": { "type": "string", "maxLength": 200 },
+        "notes": { "type": "string", "maxLength": 800 },
+        "isActive": { "type": "boolean" },
+        "createdByName": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "kind", "title", "isActive", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/clinics/{clinicId}": {
+      "schema": { "$ref": "#/entities/Clinic" },
+      "description": "Medical clinic definitions and real-time open/closed status."
+    },
+    "/rooms/{roomId}": {
+      "schema": { "$ref": "#/entities/Room" },
+      "description": "Center rooms (100-140) with price, lock status, and booking status."
+    },
+    "/appConfig/{docId}": {
+      "schema": { "$ref": "#/entities/AppSettingsDoc" },
+      "description": "Global center settings (settings), role permissions (rolePermissions), hashed admin/settings passcodes (adminAuth, settingsAuth), and hashed station passcodes (secretaryAuth, doctorAuth, labAuth, accountingAuth, inventoryAuth)."
+    },
+    "/editors/{editorId}": {
+      "schema": { "$ref": "#/entities/Editor" },
+      "description": "Authorized clinic editors with hashed passcodes and display names for activity attribution."
+    },
+    "/editorLogins/{logId}": {
+      "schema": { "$ref": "#/entities/EditorLogin" },
+      "description": "Chronological editor login timestamps recorded when editors sign into the system."
+    },
+    "/bookings/{bookingId}": {
+      "schema": { "$ref": "#/entities/Booking" },
+      "description": "Patient appointment bookings persisted across restarts and updates."
+    },
+    "/dailyStats/{statId}": {
+      "schema": { "$ref": "#/entities/DailyStat" },
+      "description": "Non-PII daily clinic booking counters."
+    },
+    "/inquiries/{inquiryId}": {
+      "schema": { "$ref": "#/entities/Inquiry" },
+      "description": "Patient and visitor complaints and inquiries with administration replies."
+    },
+    "/inventoryItems/{itemId}": {
+      "schema": { "$ref": "#/entities/InventoryItem" },
+      "description": "Medical supplies, medications, and consumables inventory items."
+    },
+    "/treasuryEntries/{entryId}": {
+      "schema": { "$ref": "#/entities/TreasuryEntry" },
+      "description": "Clinic treasury expenses and cash deposits ledger."
+    },
+    "/systemRequirements/{reqId}": {
+      "schema": { "$ref": "#/entities/SystemRequirement" },
+      "description": "Medical institution requirements and ongoing system development tracker."
+    },
+    "/workspaceRecords/{recordId}": {
+      "schema": { "$ref": "#/entities/WorkspaceRecord" },
+      "description": "Clinic doctors, employees, prescription medications, lab orders, unpaid dues, branches, and partner labs."
+    }
+  }
+}
